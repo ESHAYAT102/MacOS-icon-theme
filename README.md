@@ -15,13 +15,13 @@ revision `839848b`.
 ## Install
 
 ```bash
-curl -fsSL https://gitlab.eshayat.com/eshayat/MacOS-icon-theme/-/raw/main/install.sh | bash
+curl -fsSL https://get.eshayat.com/MacOS-icon-theme/install.sh | bash
 ```
 
 or from a checkout:
 
 ```bash
-git clone https://gitlab.eshayat.com/eshayat/MacOS-icon-theme.git && cd MacOS-icon-theme && ./install.sh
+git clone https://get.eshayat.com/MacOS-icon-theme.git && cd MacOS-icon-theme && ./install.sh
 ```
 
 The theme is installed to `~/.local/share/icons/MacOS Icons`. Select it with

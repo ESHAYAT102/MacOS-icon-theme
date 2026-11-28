@@ -4,7 +4,7 @@
 #   ./install.sh               build and install to ~/.local/share/icons/"MacOS Icons"
 #   ./install.sh --system      install for every user (needs sudo) to /usr/share/icons
 #   ./install.sh --uninstall   remove it
-#   curl -fsSL https://gitlab.eshayat.com/eshayat/MacOS-icon-theme/-/raw/main/install.sh | bash
+#   curl -fsSL https://get.eshayat.com/MacOS-icon-theme/install.sh | bash
 #
 # How it works: the upstream MacTahoe theme is downloaded (pinned to a known-good commit) and built with its own
 # installer, the dark variant, flattened so it has no symlinks into other directories. Then overlay/ is copied on
@@ -20,7 +20,7 @@ set -euo pipefail
 THEME_NAME="MacOS Icons"
 UPSTREAM_REF="${UPSTREAM_REF:-839848b9a8a38a92a6936e30c4abe35cc6f2546d}"
 UPSTREAM_TARBALL="https://codeload.github.com/vinceliuice/MacTahoe-icon-theme/tar.gz/$UPSTREAM_REF"
-REPO_URL="${REPO_URL:-https://gitlab.eshayat.com/eshayat/MacOS-icon-theme.git}"
+REPO_URL="${REPO_URL:-https://get.eshayat.com/MacOS-icon-theme.git}"
 
 if [ "${1:-}" = "--system" ]; then DEST="/usr/share/icons"; SUDO=sudo; else DEST="${XDG_DATA_HOME:-$HOME/.local/share}/icons"; SUDO=""; fi
 THEME_DIR="$DEST/$THEME_NAME"
