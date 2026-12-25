@@ -32,7 +32,35 @@ if [ "${1:-}" = "--uninstall" ]; then
   exit 0
 fi
 
-work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
+work="$(mktemp -d)"
+stage=""
+replacing=""
+cleanup() {
+  local status=$?
+  trap '' HUP INT TERM  # a second Ctrl-C must not interrupt the rollback
+  if [[ -n $stage ]]; then
+    if [[ -n $replacing && ! -e $THEME_DIR && ! -L $THEME_DIR ]]; then
+      # The old theme was moved away: put it back, and never delete it if that fails.
+      if ! $SUDO mv -T -- "$stage/previous" "$THEME_DIR"; then
+        printf 'icons: could not restore the old theme; it is at %s/previous\n' "$stage" >&2
+        rm -rf -- "$work"
+        return 1
+      fi
+    elif { $SUDO test -e "$stage/previous" || $SUDO test -L "$stage/previous"; } &&
+      $SUDO test -d "$stage/new"; then
+      # Something else took its place meanwhile: keep both.
+      printf 'icons: could not restore the old theme; it is at %s/previous\n' "$stage" >&2
+      rm -rf -- "$work"
+      return 1
+    fi
+    $SUDO rm -rf -- "$stage"
+  fi
+  rm -rf -- "$work"
+  return "$status"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 # this repository (for overlay/): the checkout the script is in, or a fresh shallow clone
 here=""
@@ -69,10 +97,22 @@ cp -a "$here/overlay/." "$work/flat/"
 
 # install
 $SUDO mkdir -p "$DEST"
-$SUDO rm -rf "$THEME_DIR"
-$SUDO cp -a "$work/flat" "$THEME_DIR"
+stage="$($SUDO mktemp -d -- "$DEST/.macos-icons.XXXXXX")"
+$SUDO cp -a -- "$work/flat" "$stage/new"
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
-  $SUDO gtk-update-icon-cache -f -t "$THEME_DIR" >/dev/null 2>&1 || true
+  $SUDO gtk-update-icon-cache -f -t "$stage/new" >/dev/null 2>&1 || true
+fi
+
+# Serialize replacements and keep both renames on the destination filesystem.
+exec 9<"$DEST"
+flock -x 9
+if [[ -e $THEME_DIR || -L $THEME_DIR ]]; then
+  replacing=1
+  $SUDO mv -T -- "$THEME_DIR" "$stage/previous"
+fi
+if ! $SUDO mv -T -- "$stage/new" "$THEME_DIR"; then
+  echo "icons: could not activate the staged theme" >&2
+  exit 1
 fi
 echo "icons: installed $THEME_DIR"
 echo "icons: select it with:  gsettings set org.gnome.desktop.interface icon-theme '$THEME_NAME'"
