@@ -34,17 +34,24 @@ fi
 
 work="$(mktemp -d)"
 stage=""
+replacing=""
 cleanup() {
   local status=$?
+  trap '' HUP INT TERM  # a second Ctrl-C must not interrupt the rollback
   if [[ -n $stage ]]; then
-    if { $SUDO test -e "$stage/previous" || $SUDO test -L "$stage/previous"; } &&
-      $SUDO test -d "$stage/new"; then
-      if [[ -e $THEME_DIR || -L $THEME_DIR ]] ||
-        ! $SUDO mv -T -- "$stage/previous" "$THEME_DIR"; then
+    if [[ -n $replacing && ! -e $THEME_DIR && ! -L $THEME_DIR ]]; then
+      # The old theme was moved away: put it back, and never delete it if that fails.
+      if ! $SUDO mv -T -- "$stage/previous" "$THEME_DIR"; then
         printf 'icons: could not restore the old theme; it is at %s/previous\n' "$stage" >&2
         rm -rf -- "$work"
         return 1
       fi
+    elif { $SUDO test -e "$stage/previous" || $SUDO test -L "$stage/previous"; } &&
+      $SUDO test -d "$stage/new"; then
+      # Something else took its place meanwhile: keep both.
+      printf 'icons: could not restore the old theme; it is at %s/previous\n' "$stage" >&2
+      rm -rf -- "$work"
+      return 1
     fi
     $SUDO rm -rf -- "$stage"
   fi
@@ -100,6 +107,7 @@ fi
 exec 9<"$DEST"
 flock -x 9
 if [[ -e $THEME_DIR || -L $THEME_DIR ]]; then
+  replacing=1
   $SUDO mv -T -- "$THEME_DIR" "$stage/previous"
 fi
 if ! $SUDO mv -T -- "$stage/new" "$THEME_DIR"; then
